@@ -1,16 +1,26 @@
-const COLOR_HEX = {
-  grey: "#9e9e9e", blue: "#3b82f6", red: "#ef4444", yellow: "#eab308",
-  green: "#22c55e", purple: "#a855f7", pink: "#ec4899",
-  cyan: "#06b6d4", orange: "#f97316"
-};
-const COLOR_PL = {
-  grey: "szary", blue: "niebieski", red: "czerwony", yellow: "żółty",
-  green: "zielony", purple: "fioletowy", pink: "różowy",
-  cyan: "cyjan", orange: "pomarańczowy"
-};
-
+// Panel konfiguracji: zasady kolorów + wybór koloru z palety 24.
+// Przy każdym kolorze widać, który czat go już używa (znane czaty,
+// zapamiętane przypisania i inne wiersze zasad), albo że jest wolny.
 const rowsEl = document.getElementById("rows");
 const statusEl = document.getElementById("status");
+
+// Mapa kolor palety -> nazwa czatu, który go używa.
+function buildOccupancy(rules, assignments) {
+  const occ = {};
+  for (const chat of MUSE_KNOWN_CHATS) {
+    if (!(chat.color in occ)) occ[chat.color] = chat.label;
+  }
+  for (const k of Object.keys(assignments || {})) {
+    const a = assignments[k];
+    if (a && a.color && !(a.color in occ)) occ[a.color] = a.label || "inny czat";
+  }
+  for (const r of rules || []) {
+    if (r && r.color && !(r.color in occ)) occ[r.color] = r.label;
+  }
+  return occ;
+}
+
+let occupancy = {};
 
 function addRow(rule) {
   const tr = document.createElement("tr");
@@ -32,18 +42,21 @@ function addRow(rule) {
   const tdColor = document.createElement("td");
   const dot = document.createElement("span");
   dot.className = "dot";
-  dot.style.background = COLOR_HEX[rule.color] || COLOR_HEX.grey;
+  dot.style.background = museHexFor(rule.color);
   const sel = document.createElement("select");
   sel.className = "f-color";
-  for (const c of MUSE_COLORS) {
+  for (const p of MUSE_PALETTE) {
     const opt = document.createElement("option");
-    opt.value = c;
-    opt.textContent = COLOR_PL[c];
-    if (c === rule.color) opt.selected = true;
+    opt.value = p.id;
+    const usedBy = occupancy[p.id];
+    opt.textContent = usedBy && usedBy !== rule.label
+      ? `${p.name} — ${usedBy}`
+      : `${p.name} — wolny`;
+    if (p.id === rule.color) opt.selected = true;
     sel.appendChild(opt);
   }
   sel.addEventListener("change", () => {
-    dot.style.background = COLOR_HEX[sel.value] || COLOR_HEX.grey;
+    dot.style.background = museHexFor(sel.value);
   });
   tdColor.appendChild(dot);
   tdColor.appendChild(sel);
@@ -72,9 +85,16 @@ function collect() {
   return rules;
 }
 
-function render(rules) {
+function render(rules, assignments) {
+  occupancy = buildOccupancy(rules, assignments);
   rowsEl.innerHTML = "";
   rules.forEach(addRow);
+}
+
+function loadAll() {
+  chrome.storage.local.get("museAssignments", (data) => {
+    museLoadRules().then((rules) => render(rules, data.museAssignments || {}));
+  });
 }
 
 document.getElementById("add").addEventListener("click", () => {
@@ -86,15 +106,16 @@ document.getElementById("save").addEventListener("click", () => {
   chrome.storage.local.set({ museRules: rules }, () => {
     statusEl.textContent = "Zapisane. Karty Muse przeliczą kolory przy następnym otwarciu/przełączeniu.";
     setTimeout(() => (statusEl.textContent = ""), 5000);
+    loadAll();
   });
 });
 
 document.getElementById("reset").addEventListener("click", () => {
   chrome.storage.local.remove("museRules", () => {
-    render(MUSE_DEFAULT_RULES);
     statusEl.textContent = "Przywrócono domyślne.";
     setTimeout(() => (statusEl.textContent = ""), 4000);
+    loadAll();
   });
 });
 
-museLoadRules().then(render);
+loadAll();

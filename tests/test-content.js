@@ -1,5 +1,4 @@
-// Test content.js w jsdom na makiecie strony Muse: sidebar z divami
-// czatów bez href, tytuł karty „Czat — Muse”.
+// Test content.js w jsdom na makiecie strony Muse wzorowanej na prawdziwej stronie: sidebar (nav) z przyciskami czatów bez href, tytuł „Czat — Muse”.
 const fs = require("fs");
 const { JSDOM } = require("jsdom");
 
@@ -66,7 +65,7 @@ setTimeout(() => {
     if (d) dots[b.textContent.trim()] = d.style.background;
   });
   check(dots["Work"] === "rgb(34, 197, 94)", "kropka Work zielona", JSON.stringify(dots));
-    check(dots["Work · ideas and notes"] === "rgb(168, 85, 247)", "kropka pomysły fioletowa");
+    check(dots["Work · ideas and notes"] === "rgb(139, 92, 246)", "kropka pomysły fioletowa");
   check(dots["Reading · a very long chat name"] === "rgb(234, 179, 8)", "kropka Reading żółta");
       check(!!dots["Reading · a very lo…"], "kropka przy uciętej nazwie");
 

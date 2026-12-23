@@ -5,11 +5,6 @@
 // 2) narysować pasek i plakietkę w kolorze, który background przypisał
 //    temu czatowi (zasada z konfiguracji albo wylosowany i zapamiętany).
 
-const COLOR_HEX = {
-  grey: "#9e9e9e", blue: "#3b82f6", red: "#ef4444", yellow: "#eab308",
-  green: "#22c55e", purple: "#a855f7", pink: "#ec4899",
-  cyan: "#06b6d4", orange: "#f97316"
-};
 const GENERIC = ["", "muse", "czat — muse", "czat - muse", "muse — czat", "nowy czat"];
 
 function findChatName() {
@@ -54,7 +49,7 @@ function drawBanner(label, color) {
     bar.id = "muse-chat-color-bar";
     document.documentElement.appendChild(bar);
   }
-  bar.style.background = COLOR_HEX[color] || COLOR_HEX.grey;
+  bar.style.background = museHexFor(color);
 }
 
 try {
@@ -117,7 +112,7 @@ function paintDots() {
       if (!color) return;
       const dot = document.createElement("span");
       dot.className = "muse-chat-dot";
-      dot.style.background = COLOR_HEX[color] || COLOR_HEX.grey;
+      dot.style.background = museHexFor(color);
       a.insertBefore(dot, a.firstChild);
     });
     // 2) Pozycje listy czatów po nazwie. Na prawdziwej stronie Muse
@@ -140,7 +135,7 @@ function paintDots() {
       if (el.querySelector(".muse-chat-dot")) return;
       const dot = document.createElement("span");
       dot.className = "muse-chat-dot";
-      dot.style.background = COLOR_HEX[color] || COLOR_HEX.grey;
+      dot.style.background = museHexFor(color);
       el.insertBefore(dot, el.firstChild);
     });
   } finally {

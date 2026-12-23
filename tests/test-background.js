@@ -107,7 +107,25 @@ const tick = () => new Promise((r) => setTimeout(r, 30));
   await tick();
   check(groups.get(t5.groupId)?.color === "green", "chatInfo Work: grupa zielona");
 
-  // 5) Karta spoza muse.ai ignorowana
+  // 5) Czat główny po nazwie, adres bez id wątku — ma być szary, nie losowy
+  // (bug: główny czat dostał losowy kolor innego czatu)
+  const t7 = fakeTab(7, "https://muse.ai/", "Czat — Muse");
+  listeners.onMessage({ type: "chatInfo", name: "Main chat" }, { tab: t7 });
+  await tick();
+  check(groups.get(t7.groupId)?.color === "grey", "główny czat po nazwie: grupa szara");
+
+  // 6) Dwa kolejne nieznane czaty nie dostają tego samego koloru
+  const t8 = fakeTab(8, "https://muse.ai/thread/aaaaaaaa-0000-0000-0000-000000000001", "Czat — Muse");
+  listeners.onUpdated(8, { status: "complete" }, t8);
+  await tick();
+  const t9 = fakeTab(9, "https://muse.ai/thread/aaaaaaaa-0000-0000-0000-000000000002", "Czat — Muse");
+  listeners.onUpdated(9, { status: "complete" }, t9);
+  await tick();
+  const a8 = storage.museAssignments?.["/thread/aaaaaaaa-0000-0000-0000-000000000001"]?.color;
+  const a9 = storage.museAssignments?.["/thread/aaaaaaaa-0000-0000-0000-000000000002"]?.color;
+  check(!!a8 && !!a9 && a8 !== a9, "dwa nieznane czaty: różne kolory palety", a8 + " vs " + a9);
+
+  // 7) Karta spoza muse.ai ignorowana
   const t6 = fakeTab(6, "https://example.com/", "Example");
   listeners.onUpdated(6, { status: "complete" }, t6);
   await tick();

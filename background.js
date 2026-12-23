@@ -9,11 +9,32 @@ importScripts("rules.js");
 // 3) losowy kolor przypisany do adresu czatu i zapamiętany —
 //    ten sam czat zawsze wraca do tego samego koloru.
 
-const RANDOM_COLORS = ["blue", "red", "yellow", "green", "purple", "pink", "cyan", "orange"];
 const busy = new Set();
 
-function randomColor(except) {
-  const pool = RANDOM_COLORS.filter((c) => c !== except);
+// Losowanie z palety 24, bez kolizji: liczymy, ile czatów używa każdego
+// koloru palety (znane czaty + dotychczasowe przypisania) i losujemy
+// spośród najrzadziej używanych — nowy czat nie dostanie koloru, który
+// już świeci gdzie indziej, dopóki są rzadsze.
+function colorCounts(map) {
+  const counts = {};
+  for (const p of MUSE_PALETTE) counts[p.id] = 0;
+  for (const chat of MUSE_KNOWN_CHATS) {
+    if (chat.color in counts) counts[chat.color]++;
+  }
+  for (const k of Object.keys(map || {})) {
+    const c = map[k] && map[k].color;
+    if (c in counts) counts[c]++;
+  }
+  return counts;
+}
+
+function randomColor(except, map) {
+  const ids = MUSE_PALETTE.map((p) => p.id);
+  const counts = colorCounts(map);
+  let min = Infinity;
+  for (const c of ids) if (c !== except) min = Math.min(min, counts[c]);
+  let pool = ids.filter((c) => c !== except && counts[c] === min);
+  if (!pool.length) pool = ids.filter((c) => c !== except);
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -37,6 +58,13 @@ async function resolveAssignment(key, name) {
   if (rule !== MUSE_DEFAULT) {
     return { label: rule.label, color: rule.color, source: "rule" };
   }
+  // Znany czat po nazwie — adres czatu głównego nie zawsze niesie id
+  // wątku, a nazwa z sidebaru rozpoznaje go jednoznacznie. Bez tego
+  // główny czat spadał do losowania i potrafił dostać cudzy kolor.
+  const byName = museKnownChatByName(cleanName);
+  if (byName) {
+    return { label: byName.label, color: byName.color, source: "known" };
+  }
   name = cleanName;
   const data = await getStorage("museAssignments");
   const map = data.museAssignments || {};
@@ -49,7 +77,7 @@ async function resolveAssignment(key, name) {
   }
   const assigned = {
     label: name || "Czat Muse",
-    color: randomColor(),
+    color: randomColor(null, map),
     source: "random"
   };
   if (key) {
@@ -76,7 +104,7 @@ async function applyToTab(tab, assignment, key) {
       try {
         const g = await chrome.tabGroups.get(groupId);
         if (g.windowId === tab.windowId) {
-          if (tab.groupId === groupId && g.color === assignment.color && !g.title) {
+          if (tab.groupId === groupId && g.color === museGroupFor(assignment.color) && !g.title) {
             return;
           }
           if (tab.groupId !== groupId) {
@@ -95,7 +123,7 @@ async function applyToTab(tab, assignment, key) {
     }
     await chrome.tabGroups.update(groupId, {
       title: "",
-      color: assignment.color,
+      color: museGroupFor(assignment.color),
       collapsed: false
     });
     // Pasek i plakietka na stronie mają dostać ten sam kolor i nazwę.
@@ -134,7 +162,7 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
       const prev = map[key];
       map[key] = {
         label: (prev && prev.label) || "Czat Muse",
-        color: randomColor(prev && prev.color),
+        color: randomColor(prev && prev.color, map),
         source: "random"
       };
       await setStorage({ museAssignments: map });

@@ -10,7 +10,7 @@ your tab bar), a **thin color bar** appears at the top of the page, and a
 **colored dot** shows next to each chat in the Muse sidebar, aligned
 with the chat name.
 
-![version](https://img.shields.io/badge/version-0.7.2-green)
+![version](https://img.shields.io/badge/version-0.8.0-green)
 
 ## How chats are recognized
 
