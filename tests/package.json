@@ -1,0 +1,8 @@
+{
+  "name": "muse-chat-colors-tests",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "jsdom": "^31.3.0"
+  }
+}
