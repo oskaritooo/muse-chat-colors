@@ -1,6 +1,6 @@
-// Panel konfiguracji: zasady kolorów + wybór koloru z palety 24.
-// Przy każdym kolorze widać, który czat go już używa (znane czaty,
-// zapamiętane przypisania i inne wiersze zasad), albo że jest wolny.
+// Panel konfiguracji: zasady kolorów + WIZUALNY wybór koloru z palety 24.
+// Kolor wybiera się z kafli w prawdziwym kolorze, nie z nazw — przy każdym
+// kaflu widać, który czat go już używa, albo że jest wolny.
 const rowsEl = document.getElementById("rows");
 const statusEl = document.getElementById("status");
 
@@ -21,6 +21,68 @@ function buildOccupancy(rules, assignments) {
 }
 
 let occupancy = {};
+let openPanel = null;
+
+function closePanel() {
+  if (openPanel) { openPanel.remove(); openPanel = null; }
+}
+document.addEventListener("click", (e) => {
+  if (openPanel && !openPanel.contains(e.target) &&
+      !e.target.classList.contains("f-color-btn")) closePanel();
+});
+
+function makePicker(rule, dot) {
+  const wrap = document.createElement("div");
+  wrap.className = "picker";
+
+  const hidden = document.createElement("input");
+  hidden.type = "hidden";
+  hidden.className = "f-color";
+  hidden.value = rule.color || "grey";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "f-color-btn";
+  const entry = musePaletteEntry(hidden.value);
+  btn.textContent = entry ? entry.name : hidden.value;
+
+  btn.addEventListener("click", () => {
+    if (openPanel && openPanel.dataset.owner === hidden.value + rule.label) {
+      closePanel();
+      return;
+    }
+    closePanel();
+    const panel = document.createElement("div");
+    panel.className = "swatches";
+    panel.dataset.owner = hidden.value + rule.label;
+    for (const p of MUSE_PALETTE) {
+      const usedBy = occupancy[p.id];
+      const sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = "swatch" + (p.id === hidden.value ? " sel" : "");
+      sw.title = p.name + (usedBy && usedBy !== rule.label ? " — " + usedBy : " — wolny");
+      const block = document.createElement("span");
+      block.className = "sw-block";
+      block.style.background = p.hex;
+      const cap = document.createElement("span");
+      cap.className = "sw-cap";
+      cap.textContent = usedBy && usedBy !== rule.label ? usedBy : "wolny";
+      sw.append(block, cap);
+      sw.addEventListener("click", () => {
+        hidden.value = p.id;
+        dot.style.background = p.hex;
+        btn.textContent = p.name;
+        closePanel();
+      });
+      panel.appendChild(sw);
+    }
+    wrap.appendChild(panel);
+    openPanel = panel;
+  });
+
+  wrap.append(hidden, btn);
+  return wrap;
+}
 
 function addRow(rule) {
   const tr = document.createElement("tr");
@@ -43,23 +105,8 @@ function addRow(rule) {
   const dot = document.createElement("span");
   dot.className = "dot";
   dot.style.background = museHexFor(rule.color);
-  const sel = document.createElement("select");
-  sel.className = "f-color";
-  for (const p of MUSE_PALETTE) {
-    const opt = document.createElement("option");
-    opt.value = p.id;
-    const usedBy = occupancy[p.id];
-    opt.textContent = usedBy && usedBy !== rule.label
-      ? `${p.name} — ${usedBy}`
-      : `${p.name} — wolny`;
-    if (p.id === rule.color) opt.selected = true;
-    sel.appendChild(opt);
-  }
-  sel.addEventListener("change", () => {
-    dot.style.background = museHexFor(sel.value);
-  });
   tdColor.appendChild(dot);
-  tdColor.appendChild(sel);
+  tdColor.appendChild(makePicker(rule, dot));
 
   const tdDel = document.createElement("td");
   const del = document.createElement("button");

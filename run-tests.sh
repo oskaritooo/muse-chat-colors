@@ -9,12 +9,12 @@ cd "$(dirname "$0")"
 fail=0
 step() { echo; echo "== $1"; }
 
-step "1/5 Składnia JavaScript"
+step "1/6 Składnia JavaScript"
 for f in rules.js background.js content.js options.js popup.js; do
   if node --check "$f"; then echo "OK   $f"; else echo "FAIL $f"; fail=1; fi
 done
 
-step "2/5 Manifest"
+step "2/6 Manifest"
 node -e "
 const fs = require('fs');
 const m = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
@@ -29,14 +29,17 @@ console.log('wersja dodatku:', m.version);
 process.exit(bad);
 " || fail=1
 
-step "3/5 Test zasad (rules.js)"
+step "3/6 Test zasad (rules.js)"
 node tests/test-rules.js || fail=1
 
-step "4/5 Test grup kart (background.js)"
+step "4/6 Test grup kart (background.js)"
 node tests/test-background.js || fail=1
 
-step "5/5 Test strony (content.js, jsdom)"
+step "5/6 Test strony (content.js, jsdom)"
 node tests/test-content.js || fail=1
+
+step "6/6 Test panelu konfiguracji (options.js, jsdom)"
+node tests/test-options.js || fail=1
 
 echo
 if [ "$fail" -eq 0 ]; then
